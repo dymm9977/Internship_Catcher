@@ -1,0 +1,4 @@
+interface:
+  display_name: "实习抓手"
+  short_description: "检索小红书实习招聘，核对来源证据，整理岗位与投递信息"
+  default_prompt: "用 $internship-catcher 搜索近两周北京的大模型研究实习，按匹配度整理并附原帖链接。"

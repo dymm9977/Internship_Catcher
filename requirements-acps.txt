@@ -1,0 +1,2 @@
+acps-sdk @ git+https://github.com/AIP-PUB/ACPs-community.git@a0bb0b510823a90f0fec3758b84b3347eae7ab0e#subdirectory=acps-sdk
+cryptography>=48

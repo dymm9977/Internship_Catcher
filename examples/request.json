@@ -1,0 +1,7 @@
+{
+  "directions": ["大模型基模研究"],
+  "locations": ["北京"],
+  "days": 14,
+  "allow_remote": false,
+  "preferences": ["优先支持论文发表的岗位"]
+}

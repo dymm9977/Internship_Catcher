@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "internship-catcher"
+version = "0.4.0"
+description = "Search and review internship opportunities with a Python API and an Excel-enabled CLI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "dymm9977"}]
+requires-python = ">=3.12"
+dependencies = [
+    "playwright>=1.50,<2",
+    "httpx>=0.28,<1",
+    "pydantic>=2.10,<3",
+    "openpyxl>=3.1,<4",
+    "python-dotenv>=1,<2",
+    "filelock>=3.16,<4",
+    "tzdata>=2025.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+acps = [
+    "acps-sdk @ git+https://github.com/AIP-PUB/ACPs-community.git@a0bb0b510823a90f0fec3758b84b3347eae7ab0e#subdirectory=acps-sdk",
+    "cryptography>=48",
+]
+
+[project.urls]
+Repository = "https://github.com/dymm9977/Internship_Catcher"
+Issues = "https://github.com/dymm9977/Internship_Catcher/issues"
+
+[project.scripts]
+internship-catcher = "internship_catcher.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
