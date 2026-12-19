@@ -1,110 +1,201 @@
-# Internship Catcher · 实习抓手
+# 实习抓手 · Internship Catcher
 
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md)　|　[安装与试用](#start) · [功能速查](#features) · [长期跟踪](#track) · [开发接入](#integrate)
 
-从小红书招聘笔记中筛选实习岗位，保留原帖、匹配理由和证据。默认只看标题和正文。你可以让自己的智能体筛选，也可以用内置模型审核并维护 Excel 投递表。
+从小红书招聘笔记中找实习，把**值得投的岗位、匹配依据和原帖链接**放在一起。可以在 Codex 里问一次，也可以用 Excel 持续跟踪。
 
-| 想做什么 | 使用方式 | 需要 DeepSeek 密钥 |
+**默认只读标题和正文。** 用 Skill 时，由当前智能体筛选，无需另配 DeepSeek 密钥。真实检索需要 Chrome 和小红书登录。想先看效果，可以[运行离线示例](#start)。
+
+## 用 Skill 找一份研究实习
+
+假设你想在北京做大模型研究，尤其看重发论文的机会。在 Codex 里这样说就够了。
+
+> 用 $internship-catcher 找近 14 天北京的大模型研究实习。只看文字，优先明确支持发论文的岗位。排除经验帖和全职岗。按匹配度排序，附原帖、原文依据和投递方式。条件不全的单列。
+
+智能体按“北京 大模型预训练 实习”“北京 基模 科研实习”等关键词检索，合并重复笔记，拆分同帖中的不同岗位，再逐条核对要求。
+
+**示例周报 · 虚构数据**
+
+读了 4 篇笔记，排除 1 篇面经和 1 篇全职招聘。其余 2 篇提供了 3 个实习岗位。
+
+| 结论 | 岗位 | 原文依据与建议 |
 | --- | --- | --- |
-| 先看输出样例 | [离线示例](examples/offline_search.py) | 否 |
-| 按关键词收集笔记，交给宿主智能体筛选 | `collect` 或 [Agent Skill](skills/internship-catcher/SKILL.md) | 否 |
-| 按条件筛选岗位并提取证据 | `search` 或 Python SDK | 是 |
-| 管理 Excel、对话和定时更新 | `chat`、`update-once` | 是 |
-| 让其他智能体发现并委托任务 | [ACPs 接入](docs/acps.md) | 取决于所选能力 |
+| 优先投递 | 示例实验室 · 预训练实习生 | “北京，支持发表论文”。按笔记 A 的要求邮件投递，未写截止日。 |
+| 符合 | 示例实验室 · 数据研究实习生 | 同一篇笔记 A 写明“北京，负责预训练数据研究”。论文政策未提及，可先询问。 |
+| 待核实 | 示例团队 · 多模态研究实习生 | 笔记 B 只写了“工作地点及投递见图”。仅看文字无法确认城市和投递渠道。 |
 
-## 快速体验
+实际清单会附原帖链接和可核实的发布日期。这个例子里，**北京是硬条件，发论文是偏好**。没写城市的岗位先放进“待核实”，没提论文的北京岗位仍可入选。
 
-以下命令使用 Windows PowerShell、Git 和 Python 3.12。在同一个终端依次执行。离线示例使用虚构笔记和固定模型回复，无需账号、浏览器或密钥。
+接着可以在同一段对话里提出两个要求。
+
+1. **核对缺失信息**　“只列出需要我打开原帖看图的岗位，告诉我该核实什么。” 如果希望模型读图，可另行启用[图文审核](#screen)。
+2. **整理本周行动**　“把已确认的岗位整理成一份 Markdown 周报，附来源，再列出我今天要做的事。” 文件和待办由有相应权限的宿主按要求创建。抓手不会自动投递或联系招聘方。
+
+如果每周都要找同类岗位，继续用[命令行保存条件、更新 Excel 和设置定时任务](#track)。Skill 默认只在对话中交付，不会把这次结果自动同步到工作簿。
+
+<a name="start"></a>
+
+## 安装与试用
+
+以下命令使用 **Windows PowerShell、Git、Python 3.12**。在同一终端依次执行。首次安装需要联网。
+
+### 1. 先看一条完整结果
 
 ```powershell
 git clone https://github.com/dymm9977/Internship_Catcher.git
 Set-Location Internship_Catcher
-python -m venv .venv
-$python = ".\.venv\Scripts\python.exe"
-& $python -m pip install -r requirements.lock.txt
-& $python -m pip install --no-deps -e .
-& $python examples/offline_search.py
-```
-
-成功后会输出 JSON。展开 `records` 可以看到示例实验室的“大模型预训练实习生”岗位，`evidence` 中保留了判断依据。检查 `warnings` 可了解是否有部分笔记读取或审核失败。
-
-## 搜索真实笔记
-
-安装 Chrome，用自己的小红书账号扫码。以下命令按最近 14 天筛选，最多读取 5 篇笔记详情。返回的 `notes` 还没有经过岗位审核，数量可能少于 5。
-
-```powershell
-& $python -m internship_catcher doctor
-& $python -m internship_catcher login
-& $python -m internship_catcher collect "北京 大模型实习" --days 14 --limit 5
-```
-
-`doctor` 只检查本地配置。若平台要求人工验证，请暂停采集，在普通浏览器按提示处理。只访问有权查看的内容，并遵守平台规则。
-
-### 使用内置模型
-
-将 [`.env.example`](.env.example) 复制为 `.env`，在本机填写 `DEEPSEEK_API_KEY`。编辑[请求示例](examples/request.json)中的方向、地点和偏好。下面两条命令任选一条，第一条采用默认设置，第二条启用图文审核。
-
-```powershell
-& $python -m internship_catcher search examples/request.json
-& $python -m internship_catcher search examples/request.json --with-images
-```
-
-仅看文字时，模型不会收到图片或图片链接，图片里的独有信息可能遗漏。用 `--text-only` 强制只看文字。若希望长期启用图文审核，在 `.env` 中设 `CATCHER_INCLUDE_IMAGES=true`。命令行开关优先，`collect` 始终只返回文本与来源。
-
-### 使用 Codex Skill
-
-在仓库根目录执行。Skill 使用独立环境，首次安装需要联网。下面的命令会保留已有的同名 Skill。
-
-```powershell
 $skill = ".\skills\internship-catcher"
 python "$skill\scripts\run.py" setup
+$root = if ($env:INTERNSHIP_CATCHER_HOME) { $env:INTERNSHIP_CATCHER_HOME } else { "$HOME\.internship-catcher" }
+$py = Join-Path $root "venv\Scripts\python.exe"
+& $py -m internship_catcher doctor
+& $py examples/offline_search.py
+```
+
+`setup` 安装到用户独立环境，后续命令复用 `$py`。`doctor` 检查本机依赖与配置。离线示例使用固定笔记和模拟模型，无需扫码、密钥或 Excel。输出中 `records[0]` 是示例岗位，`evidence` 是原文依据，`warnings` 记录可能影响结果的情况。
+
+### 2. 在 Codex 中启用 Skill
+
+安装 Chrome 后执行以下命令，用自己的小红书账号扫码。已有同名 Skill 时保留原目录。只用命令行的用户可直接执行最后一行登录。
+
+```powershell
 $skills = Join-Path $HOME ".agents\skills"
 New-Item -ItemType Directory -Force -Path $skills | Out-Null
 if (-not (Test-Path "$skills\internship-catcher")) {
     Copy-Item -LiteralPath $skill -Destination $skills -Recurse
 }
-python "$skill\scripts\run.py" login
+& $py "$skill\scripts\run.py" login
 ```
 
-在 Codex 中试试这条请求。
+在 Codex 中新开对话，粘贴上面的 `$internship-catcher` 请求。若找不到 Skill，重启 Codex 并检查 [SKILL.md](skills/internship-catcher/SKILL.md) 是否已复制到 `~/.agents/skills/internship-catcher/`。
 
-> 用 $internship-catcher 找近两周北京的大模型研究实习，优先支持发表论文的岗位，附原帖和判断依据。把需要核实的单独列出。
+<a name="features"></a>
 
-### 使用 Python SDK
+## 功能速查
 
-```python
-from internship_catcher import InternshipClient, SearchRequest
+| 我想做什么 | 入口 | 产出 | 另需模型密钥 |
+| --- | --- | --- | --- |
+| 用自然语言找岗位、整理周报 | [Codex Skill](skills/internship-catcher/SKILL.md) | 当前智能体核对后的清单 | 默认无需 |
+| 检查配置、预览流程、扫码 | `doctor` · `demo` · `login` | 本地诊断、流程说明、登录状态 | 无需 |
+| 采集原文交给自己的智能体 | `collect` | `notes`，未经岗位审核 | 无需 |
+| 按条件精筛，按需看图 | [`search`](#screen) | `records`、证据、匹配理由 | 需要 |
+| 查询已有表格、修改偏好、发起更新 | [`chat`](#track) | 对话、会话条件或长期条件 | 需要 |
+| 更新投递表、查看运行结果 | `update-once` · `status` | Excel、增量统计、运行日志 | 更新需要 |
+| 预览或注册 Windows 定时任务 | `schedule-preview` · `schedule-install` | 每隔两天自动更新 | 执行更新时需要 |
+| 接入应用或其他智能体 | [Python SDK · ACPs](#integrate) | 结构化数据或跨进程任务结果 | 取决于所选能力 |
 
-client = InternshipClient()
-request = SearchRequest(directions=["大模型预训练"], locations=["北京"], days=14)
-result = client.search(request, include_images=False)
-for job in result.records:
-    print(job.match_status, job.organization, job.position, job.source_url)
-print(result.warnings)
-```
+<a name="screen"></a>
 
-`search()` 同步返回结构化岗位，不读写 Excel。用 `result.model_dump_json()` 导出结果。只有方向必填，日期和地点等未确认信息应回到原帖核实。
+## 采集原文与模型精筛
 
-### 维护本地工作簿
-
-用 `& $python -m internship_catcher chat --no-catch-up` 启动对话，先说明期望长期保存的检索条件。用 `update-once` 更新工作簿，`status` 查看状态。默认文件为桌面的 `Internship_Inform.xlsx`，可通过 `EXCEL_PATH` 更改。更新时保留个人备注。文件被占用时先保存待写入计划，关闭工作簿后重新更新即可。
-
-Windows 用户可先用 `schedule-preview` 核对计划，再用 `schedule-install` 注册。直接启动 `chat` 可能补跑到期任务。
-
-## ACPs 互联与测试
-
-以下示例启动独立的调用方、发现服务和实习抓手，用真实双向证书认证传递虚构任务。只运行基础测试时，直接执行最后一条命令即可。
+**只取文字**　例如想让自己的智能体完成上面的筛选，可以一次传入多个关键词。
 
 ```powershell
-& $python -m pip install -r requirements-acps.txt
-& $python examples/acps_demo.py
-& $python -m pytest -q
+& $py -m internship_catcher collect "北京 大模型预训练 实习" "北京 基模 科研实习" --days 14 --limit 8
 ```
 
-`internship.collect` 返回待审核文本，`internship.search` 返回筛选后的岗位与证据。详见[本地部署与协议边界](docs/acps.md)。
+`collect` 支持 1–6 组关键词、近 1–365 天，最多读取 1–30 篇详情，默认近 30 天、上限 8 篇。`details_used` 是读取次数。日期过滤、重复内容和同帖多岗都会影响最终数量。`has_images=true` 表示有未读配图。
 
-## 数据与许可
+**内置模型精筛**　先创建本机配置，在打开的文件中填写 `DEEPSEEK_API_KEY` 并保存。用 `doctor` 确认 `api_key_configured` 为 `true`。可用 `DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL` 指定模型与服务地址。
 
-- 运行状态保存在 `.data/`。源码可编辑安装默认使用项目根目录，普通安装和 Skill 默认使用 `~/.internship-catcher`。可通过 `INTERNSHIP_CATCHER_HOME` 指定其他目录。
-- 真实审核会将检索条件和笔记文本发送给配置的模型服务。Skill 文本模式会把材料交给宿主智能体。分享前请移除联系方式，不要提交密钥、浏览器配置、二维码或个人工作簿。
-- 项目采用 [MIT 许可证](LICENSE)。可选的北邮 ACPs SDK 使用 [MulanPSL-2.0](https://github.com/AIP-PUB/ACPs-community/blob/a0bb0b510823a90f0fec3758b84b3347eae7ab0e/acps-sdk/LICENSE)。
+```powershell
+if (-not (Test-Path "$root\.env")) {
+    Copy-Item .env.example "$root\.env"
+}
+notepad "$root\.env"
+```
+
+修改 [examples/request.json](examples/request.json) 里的研究方向、城市、时间和偏好。仅方向必填，还可以限制远程办公、指定机构类型。`search` 会规划关键词、审核证据，必要时在同一预算内补查一次。
+
+```powershell
+& $py -m internship_catcher search examples/request.json --text-only
+```
+
+- `search` 和 `collect` 都输出 JSON，不读写投递表。`search -` 支持从标准输入读取 UTF-8 JSON。
+- `search`、`chat`、`update-once` 默认仅审核文字。需要看图时，确认模型支持图像且允许发送图片链接，再将 `--text-only` 换为 `--with-images`。长期启用可设 `CATCHER_INCLUDE_IMAGES=true`，命令行开关优先。`collect` 始终只返回文字和来源等元数据。
+
+<a name="track"></a>
+
+## 从一次查询到持续跟踪
+
+沿用研究实习的例子，先配置好模型并登录。首次聊天加上 `--no-catch-up`，跳过启动时的到期补跑。
+
+```powershell
+& $py -m internship_catcher chat --no-catch-up
+```
+
+| 在终端里说 | 会发生什么 |
+| --- | --- |
+| 请长期记住，找近 14 天北京的大模型研究实习，优先支持发论文。 | 保存为后续更新的条件。只想临时调整时说“仅本次”。 |
+| 按当前条件搜索并更新投递表。 | 检索、去重、更新 Excel，显示新增和更新数量。 |
+| 表里哪些岗位明确支持发论文？附原帖。 | 查询已有工作簿，不重新搜索小红书。 |
+
+默认工作簿为桌面的 `Internship_Inform.xlsx`，可通过 `EXCEL_PATH` 改路径。十列涵盖匹配情况、方向与岗位、发布与检查时间、单位、地点与远程、论文机会、投递渠道、摘要、原帖和个人备注。按发布时间排序，更新时保留“已投递”等手写备注。
+
+输入 `exit` 退出聊天。之后可以按需执行以下命令，依次为按长期条件更新一次、查看运行状态、预览计划。
+
+```powershell
+& $py -m internship_catcher update-once
+& $py -m internship_catcher status
+& $py -m internship_catcher schedule-preview
+```
+
+确定时间后执行 `& $py -m internship_catcher schedule-install` 注册或更新 Windows 任务 `Internship_Catcher_Daily`。默认每两天北京时间 13:00 运行，调用 `update-once --unattended`。无人值守时不会等你扫码，需保持登录有效。
+
+<a name="integrate"></a>
+
+## 开发接入
+
+**同一 Python 进程**　用 `InternshipClient` 直接取数据。以下示例用 `$py` 对应的环境运行，默认仅采集。调用 `screen_jobs()` 时才使用内置模型。
+
+```python
+from internship_catcher import CollectionRequest, InternshipClient, SearchRequest
+
+client = InternshipClient()
+batch = client.collect(CollectionRequest(queries=["北京 大模型实习"], days=14, limit=5))
+for note in batch.notes:
+    print(note.title, note.source_url)
+print(batch.warnings)
+
+
+def screen_jobs():
+    request = SearchRequest(directions=["大模型基模研究"], locations=["北京"], days=14,
+                            allow_remote=False, preferences=["优先支持论文发表"])
+    return client.search(request, include_images=False)
+```
+
+**跨进程智能体协作**　[北邮 ACPs 接入指南](docs/acps.md)介绍了能力注册、ADP 发现与 AIP 任务委托。宿主可调用 `internship.collect` 获取笔记，或调用 `internship.search` 获取岗位证据，再自行决定是否归档。比如 FlowCalendar 本地集成版会在聊天里预览结果，点击后才保存文档或添加待办。日历界面独立于本仓库。
+
+```powershell
+& $py -m pip install -r requirements-acps.txt
+& $py examples/acps_demo.py
+```
+
+演示使用虚构笔记和临时证书，在本机运行调用方、发现服务和抓手。双向 TLS 与任务通信实际执行。
+
+<details>
+<summary>从源码开发与测试</summary>
+
+```powershell
+python -m venv .venv
+$dev = ".\.venv\Scripts\python.exe"
+& $dev -m pip install -r requirements.lock.txt
+& $dev -m pip install --no-deps -e .
+& $dev -m pytest -q
+```
+
+要运行协议测试，在开发环境安装 `requirements-acps.txt` 后重新运行测试。可编辑安装的配置目录默认为仓库根目录。
+
+</details>
+
+## 排错与数据边界
+
+| 遇到的问题 | 处理方式 |
+| --- | --- |
+| 结果为空或不完整 | 先看 `warnings` 和 `details_used`。日期未知、正文缺失或只在配图中出现的要求需要核对原帖。 |
+| JSON 命令退出码为 2、4 或 5 | 2 检查参数与 JSON，4 重新执行 `login`，5 暂停采集并在普通浏览器按平台提示处理。`doctor` 不验证登录。 |
+| Excel 被占用，状态为 `pending` | 关闭工作簿后重跑 `update-once`。上次待写入的结果会先重试。 |
+
+- 普通安装和 Skill 默认使用 `~/.internship-catcher`。`INTERNSHIP_CATCHER_HOME` 可指定其他配置目录，`.data/` 存放运行状态。共享登录和配置时请使用同一目录。
+- Skill 会把笔记交给宿主智能体。内置模型会收到相关条件和笔记，读表问答还会发送表格记录，可能包含个人备注。只处理有权访问的内容，遵守平台规则。请勿提交密钥、登录态、原始笔记或个人工作簿。
+- [MIT 许可证](LICENSE) · 可选的 ACPs SDK 采用 [MulanPSL-2.0](https://github.com/AIP-PUB/ACPs-community/blob/a0bb0b510823a90f0fec3758b84b3347eae7ab0e/acps-sdk/LICENSE) · [反馈问题](https://github.com/dymm9977/Internship_Catcher/issues)
