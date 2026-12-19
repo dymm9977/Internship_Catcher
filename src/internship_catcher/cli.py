@@ -6,7 +6,6 @@ import os
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
-from pydantic import ValidationError
 from . import __version__
 from .client import InternshipClient
 from .models import beijing_now
@@ -91,16 +90,27 @@ def show_status(settings):
 def run_json(settings: Settings, args: argparse.Namespace) -> int:
     """Keep stdout exclusive to one successful result."""
     try:
-        if args.command == "collect":
+        if args.command == "link":
+            from .links import ID, recover_link
+            if not ID.fullmatch(args.note_id) or not args.keyword.strip():
+                raise ValueError("请提供 24 位小写十六进制笔记 ID 和原检索词或标题。")
+        elif args.command == "collect":
             request = CollectionRequest(queries=args.queries, days=args.days, limit=args.limit)
         else:
             raw = sys.stdin.buffer.read() if args.request == "-" else Path(args.request).read_bytes()
             request = SearchRequest.model_validate_json(raw.decode("utf-8-sig"))
-    except (OSError, UnicodeError, ValidationError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"检索请求无效：{exc}", file=sys.stderr)
         return 2
     try:
+        if args.command == "link":
+            payload = recover_link(settings, args.note_id, args.keyword, args.title)
+            print(json.dumps(payload, ensure_ascii=False))
+            return 0
         client = InternshipClient(settings)
+        if args.local_links:
+            from .links import SkillSource, attach_links
+            client.source = SkillSource(settings.xhs_base_url)
         result = client.collect(request) if isinstance(request, CollectionRequest) else client.search(request)
     except LoginRequired as exc:
         print(str(exc), file=sys.stderr)
@@ -111,7 +121,12 @@ def run_json(settings: Settings, args: argparse.Namespace) -> int:
     except Exception as exc:
         print(f"检索失败：{exc}", file=sys.stderr)
         return 1
-    print(result.model_dump_json())
+    if args.local_links:
+        payload = result.model_dump(mode="json")
+        attach_links(payload, client.source.sources, settings)
+        print(json.dumps(payload, ensure_ascii=False))
+    else:
+        print(result.model_dump_json())
     return 0
 
 
@@ -128,6 +143,12 @@ def main(argv: list[str] | None = None) -> int:
     collect.add_argument("queries", nargs="+", help="1 到 6 个搜索词，每个词组单独传参")
     collect.add_argument("--days", type=int, default=30, help="检索最近天数，默认 30")
     collect.add_argument("--limit", type=int, default=8, help="最多读取的详情数，默认 8")
+    for entry in (search, collect):
+        entry.add_argument("--local-links", action="store_true", help="为本机查看原帖附加 open_url")
+    link = commands.add_parser("link", help="按笔记 ID 恢复本机原帖链接，不读取其他笔记详情")
+    link.add_argument("note_id")
+    link.add_argument("keyword", help="原检索词或笔记标题")
+    link.add_argument("--title", default="", help="首次查找未命中时再按标题查找")
     chat = commands.add_parser("chat")
     chat.add_argument("--no-catch-up", action="store_true", help="启动时跳过定时补跑")
     update = commands.add_parser("update-once")
@@ -144,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "include_images", None) is not None:
         settings.include_images = args.include_images
 
-    if args.command in {"search", "collect"}:
+    if args.command in {"search", "collect", "link"}:
         return run_json(settings, args)
     if args.command == "status":
         return show_status(settings)

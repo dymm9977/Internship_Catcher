@@ -69,6 +69,21 @@ if (-not (Test-Path "$skills\internship-catcher")) {
 
 在 Codex 中新开对话，粘贴上面的 `$internship-catcher` 请求。若找不到 Skill，重启 Codex 并检查 [SKILL.md](skills/internship-catcher/SKILL.md) 是否已复制到 `~/.agents/skills/internship-catcher/`。
 
+### 3. 点击「查看原帖」
+
+Skill 的文字采集和模型精筛都提供两种地址。打开本机链接无需启动 FlowCalendar，浏览器可能仍需单独登录小红书。
+
+| 地址 | 适合用途 |
+| --- | --- |
+| `open_url` | 在运行 Skill 的电脑上点击查看原帖。临时跳转参数只在内存里缓存 10 分钟，过期后按原关键词、标题重新查找，只打开 ID 完全一致的笔记。 |
+| `source_url` | 引用、导出或分享。公开地址不含跳转参数，小红书可能要求重新查找该帖。 |
+
+本机链接服务只监听 `127.0.0.1`，保留最近 512 个链接。重启电脑或链接失效后，可以对 Skill 说“请按这篇笔记的标题重新查找，只给我相同笔记 ID 的链接”。原帖被删除或设为私密时无法保证访问。直接用命令行时，可给 `collect` 或 `search` 加 `--local-links`。普通 SDK 和 ACPs 输出保持不变。
+
+**从旧版升级**　拉取最新代码后，在仓库中重新执行第 1 步的 `setup`，并将新版 `SKILL.md` 和 `scripts/run.py` 同步到已安装的 Skill 目录。第 2 步默认保留已有目录。
+
+已有旧链接时，从公开地址 `/explore/` 后取出 24 位笔记 ID，执行 `& $py -m internship_catcher link 笔记ID "原检索词" --title "原帖标题"`。它只检查搜索列表，不逐篇读取其他帖子。只知道标题也可以用标题做检索词，省略 `--title`。
+
 <a name="features"></a>
 
 ## 功能速查
@@ -78,6 +93,7 @@ if (-not (Test-Path "$skills\internship-catcher")) {
 | 用自然语言找岗位、整理周报 | [Codex Skill](skills/internship-catcher/SKILL.md) | 当前智能体核对后的清单 | 默认无需 |
 | 检查配置、预览流程、扫码 | `doctor` · `demo` · `login` | 本地诊断、流程说明、登录状态 | 无需 |
 | 采集原文交给自己的智能体 | `collect` | `notes`，未经岗位审核 | 无需 |
+| 找回旧笔记 | `link` | 同一笔记 ID 的新本机链接 | 无需 |
 | 按条件精筛，按需看图 | [`search`](#screen) | `records`、证据、匹配理由 | 需要 |
 | 查询已有表格、修改偏好、发起更新 | [`chat`](#track) | 对话、会话条件或长期条件 | 需要 |
 | 更新投递表、查看运行结果 | `update-once` · `status` | Excel、增量统计、运行日志 | 更新需要 |

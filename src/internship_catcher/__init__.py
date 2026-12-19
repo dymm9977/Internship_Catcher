@@ -12,4 +12,4 @@ __all__ = [
     "Evidence", "InternshipClient", "LoginRequired", "Opportunity",
     "SearchRequest", "SearchResult", "Settings", "VerificationRequired",
 ]
-__version__ = "0.4.0"
+__version__ = "0.4.1"

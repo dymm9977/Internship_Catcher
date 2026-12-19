@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "internship-catcher"
-version = "0.4.0"
+version = "0.4.1"
 description = "Search and review internship opportunities with a Python API and an Excel-enabled CLI"
 readme = "README.md"
 license = "MIT"

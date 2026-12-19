@@ -10,14 +10,14 @@ SKILL = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get("INTERNSHIP_CATCHER_HOME", Path.home() / ".internship-catcher"))
 ENV = HOME.resolve() / "venv"
 PYTHON = ENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-COMMANDS = {"collect", "search", "login", "doctor"}
+COMMANDS = {"collect", "search", "link", "login", "doctor"}
 
 
 def setup() -> int:
     if sys.version_info < (3, 12):
         print("安装需要 Python 3.12 或更新版本。", file=sys.stderr)
         return 2
-    wheel = SKILL / "lib" / "internship_catcher-0.4.0-py3-none-any.whl"
+    wheel = SKILL / "lib" / "internship_catcher-0.4.1-py3-none-any.whl"
     repo = SKILL.parents[1]
     if wheel.is_file():
         source = wheel
@@ -37,7 +37,7 @@ def main(args: list[str]) -> int:
     if args == ["setup"]:
         return setup()
     if not args or args[0] not in COMMANDS:
-        print("用法：run.py setup | doctor | login | collect 关键词 ... | search 请求文件", file=sys.stderr)
+        print("用法：run.py setup | doctor | login | collect 关键词 ... | search 请求文件 | link 笔记ID 关键词", file=sys.stderr)
         return 2
     python = str(PYTHON) if PYTHON.is_file() else sys.executable
     env = dict(os.environ, PYTHONUTF8="1", INTERNSHIP_CATCHER_HOME=str(HOME.resolve()))
@@ -47,7 +47,8 @@ def main(args: list[str]) -> int:
             print("请先运行 python scripts/run.py setup 安装实习抓手。", file=sys.stderr)
             return 2
     flags = ["-I", "-X", "utf8"] if PYTHON.is_file() else []
-    return subprocess.call([python, *flags, "-m", "internship_catcher", *args], env=env)
+    options = ["--local-links"] if args[0] in {"collect", "search"} else []
+    return subprocess.call([python, *flags, "-m", "internship_catcher", *args, *options], env=env)
 
 
 if __name__ == "__main__":

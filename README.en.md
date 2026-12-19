@@ -69,6 +69,21 @@ if (-not (Test-Path "$skills\internship-catcher")) {
 
 Start a new Codex chat and paste the `$internship-catcher` prompt above. If the Skill is missing, restart Codex and check that [SKILL.md](skills/internship-catcher/SKILL.md) was copied into `~/.agents/skills/internship-catcher/`.
 
+### 3. Open the original post
+
+Both text collection and model screening in the Skill provide two links. FlowCalendar is optional. Your browser may ask you to sign in to Xiaohongshu separately.
+
+| Field | When to use it |
+| --- | --- |
+| `open_url` | Open the post on the computer running the Skill. Navigation parameters are cached in memory for ten minutes. After that, the helper searches again by keyword and title and only opens an exact post ID match. |
+| `source_url` | Cite, export or share a public URL. This omits navigation parameters, so Xiaohongshu may require a fresh search. |
+
+The helper listens only on `127.0.0.1` and keeps the latest 512 links. After a restart or an expired link, ask the Skill to find that title again and return a link only for the same post ID. Deleted or private posts may be unavailable. CLI users can opt in with `--local-links` on `collect` or `search`. Standard SDK and ACPs results are unchanged.
+
+**Upgrading**　Pull the latest source, rerun the `setup` command from step 1 inside the repository and copy the updated `SKILL.md` and `scripts/run.py` into the installed Skill folder. Step 2 preserves existing folders by default.
+
+For old links, copy the 24-character ID after `/explore/` and run `& $py -m internship_catcher link NOTE_ID "original query" --title "post title"`. This checks search results without fetching unrelated detail pages. If you only have the title, use it as the query and omit `--title`.
+
 <a name="features"></a>
 
 ## Feature guide
@@ -78,6 +93,7 @@ Start a new Codex chat and paste the `$internship-catcher` prompt above. If the 
 | Ask for a shortlist or weekly digest | [Codex Skill](skills/internship-catcher/SKILL.md) | Roles reviewed by your current agent | No by default |
 | Check settings, preview the workflow or sign in | `doctor` · `demo` · `login` | Local diagnostics, workflow overview or session | No |
 | Collect posts for another agent | `collect` | Unreviewed `notes` | No |
+| Recover an old post | `link` | Fresh local link for the exact same post ID | No |
 | Screen roles with optional image review | [`search`](#screen) | `records`, evidence and match reasons | Yes |
 | Ask about saved jobs, change preferences or refresh | [`chat`](#track) | Answers, session preferences or saved criteria | Yes |
 | Refresh Excel or inspect a run | `update-once` · `status` | Workbook, counts and progress log | For updates |
